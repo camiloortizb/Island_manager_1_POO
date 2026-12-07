@@ -3,19 +3,18 @@ package com.islandmanager.modelo;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Administra la colección de recursos que posee el jugador o la base de la isla.
  * Demuestra la relación de agregación/composición con la clase Recurso y el uso de colecciones.
- * 
+ *
  * @version 1.0
  */
-
-
 public class Inventario {
 
-    // --- Atributo ---
-    private ArrayList<Recurso> listaRecursos;
+    // Programamos contra la interfaz List; ArrayList es solo la implementación.
+    private final List<Recurso> listaRecursos;
 
     /**
      * Constructor que inicializa la lista dinámica de recursos.
@@ -27,34 +26,38 @@ public class Inventario {
     /**
      * Busca un recurso por su nombre dentro del inventario.
      * Estructuras de control: bucle for-each y condicional if.
-     * 
+     * Optional deja explícito que el recurso puede no estar: no se devuelve null.
+     *
      * @param nombre Nombre del recurso a buscar.
-     * @return El objeto Recurso encontrado, o null si no existe en el inventario.
+     * @return Optional con el recurso, u Optional vacío si no está en el inventario.
      */
-    public Recurso buscarRecurso(String nombre) {
+    public Optional<Recurso> buscarRecurso(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            return Optional.empty();
+        }
         for (Recurso r : this.listaRecursos) {
             if (r.getNombre().equalsIgnoreCase(nombre)) {
-                return r;
+                return Optional.of(r);
             }
         }
-        return null;
+        return Optional.empty();
     }
 
     /**
      * Agrega un recurso al inventario. Si el recurso ya existía, suma la cantidad;
      * si no existía, lo añade a la lista.
      * Estructura de control: if-else para verificar existencia previa.
-     * 
-     * @param nuevo Objeto Recurso que se desea agregar.
+     *
+     * @param nuevo Objeto Recurso que se desea agregar. Si es null, no hace nada.
      */
     public void agregarRecurso(Recurso nuevo) {
         if (nuevo == null) {
             return;
         }
 
-        Recurso existente = buscarRecurso(nuevo.getNombre());
-        if (existente != null) {
-            existente.agregar(nuevo.getCantidad());
+        Optional<Recurso> existente = buscarRecurso(nuevo.getNombre());
+        if (existente.isPresent()) {
+            existente.get().agregar(nuevo.getCantidad());
         } else {
             this.listaRecursos.add(nuevo);
         }
@@ -62,6 +65,7 @@ public class Inventario {
 
     /**
      * Imprime en pantalla el listado formateado de todos los recursos almacenados.
+     * Es la vista de consola del inventario: el cálculo del valor está en calcularValorTotal().
      * Estructuras de control: if-else para verificar si está vacío y for-each para iterar.
      */
     public void mostrar() {
@@ -94,8 +98,10 @@ public class Inventario {
     // --- Getter de la lista ---
     /**
      * Devuelve una vista de solo lectura: desde afuera se puede recorrer la lista
-     * pero no modificarla directamente (se protege el encapsulamiento).
-     * Si alguien intenta hacer add() lanza UnsupportedOperationException.
+     * pero no modificarla con add, remove o clear (se protege el encapsulamiento).
+     * Si alguien intenta hacer clear() lanza UnsupportedOperationException.
+     * Cada Recurso de la lista sigue siendo mutable con agregar() y consumir():
+     * esa es la forma prevista de cambiar el stock, no un descuido del getter.
      */
     public List<Recurso> getListaRecursos() {
         return Collections.unmodifiableList(this.listaRecursos);

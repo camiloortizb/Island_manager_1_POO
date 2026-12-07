@@ -43,10 +43,16 @@ public class MainCRUD {
         Ubicacion bosque = new Ubicacion(2, "Bosque Nuboso", "Madera", 35);
 
         try {
+            // Cada corrida borra las partidas de prueba anteriores para no acumular filas.
+            // El nombre no es UNIQUE: sin esto, cada ejecución dejaba otra Georgina.
+            System.out.println("--- Limpieza: borrar partidas de prueba anteriores (Camilo y Georgina) ---");
+            int borrados = borrarPorNombreExacto(dao, "Camilo") + borrarPorNombreExacto(dao, "Georgina");
+            System.out.println("Borrados: " + borrados + "\n");
+
             // ---------- 2. CREATE ----------
             System.out.println("--- CREATE: insertar jugadores ---");
             Jugador camilo = new Jugador("Camilo", 24, bosque);
-            camilo.recolectar(3);                         // suma Madera al inventario
+            System.out.println(camilo.recolectar(3));       // suma Madera al inventario
             camilo.negociar("Madera", 20, "Hierro", 10, 10); // trueque válido
             dao.insertar(camilo);
             System.out.println("Insertado -> " + camilo);
@@ -75,8 +81,8 @@ public class MainCRUD {
             // ---------- 4. UPDATE ----------
             System.out.println("\n--- UPDATE: cambiar edad, ubicación e inventario de Georgina ---");
             georgina.setEdad(31);
-            georgina.setUbicacion(bosque);
-            georgina.recolectar(2);
+            System.out.println(georgina.setUbicacion(bosque));
+            System.out.println(georgina.recolectar(2));
             dao.actualizar(georgina);
             System.out.println("Actualizado -> " + dao.buscarPorId(georgina.getId()).orElseThrow());
 
@@ -85,6 +91,9 @@ public class MainCRUD {
             dao.eliminar(camilo.getId());
             boolean existe = dao.buscarPorId(camilo.getId()).isPresent();
             System.out.println("¿Sigue existiendo? " + existe);
+
+            System.out.println("--- DELETE: eliminar a Georgina (id " + georgina.getId() + ") para no dejar datos de prueba ---");
+            dao.eliminar(georgina.getId());
             System.out.println("Registros restantes: " + dao.listarTodos().size());
 
         } catch (DAOException e) {
@@ -127,5 +136,17 @@ public class MainCRUD {
         }
 
         System.out.println("\n=== FIN DE LA PRUEBA ===");
+    }
+
+    /** Borra jugadores cuyo nombre coincide exactamente (buscarPorNombre usa LIKE). */
+    private static int borrarPorNombreExacto(JugadorDAO dao, String nombre) throws DAOException {
+        int borrados = 0;
+        for (Jugador jugador : dao.buscarPorNombre(nombre)) {
+            if (jugador.getNombre().equalsIgnoreCase(nombre)) {
+                dao.eliminar(jugador.getId());
+                borrados++;
+            }
+        }
+        return borrados;
     }
 }

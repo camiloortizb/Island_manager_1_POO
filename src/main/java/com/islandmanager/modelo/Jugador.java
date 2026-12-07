@@ -6,7 +6,7 @@ import com.islandmanager.excepciones.RecursoInsuficienteException;
 /**
  * Representa al usuario / superviviente que administra los recursos en la isla.
  * Demuestra relaciones de composición con Inventario y asociación con Ubicacion.
- * 
+ *
  * @version 1.0
  */
 public class Jugador {
@@ -33,7 +33,7 @@ public class Jugador {
 
     /**
      * Constructor que crea al jugador, inicializa su inventario y le asigna su ubicación inicial.
-     * 
+     *
      * @param nombre           Nombre del superviviente.
      * @param edad             Edad del jugador.
      * @param ubicacionInicial Ubicación inicial donde establece su campamento.
@@ -51,12 +51,14 @@ public class Jugador {
     }
 
     /**
-     * Recolecta recursos en la ubicación actual del jugador según la intensidad elegida.
-     * Calcula la cantidad base más el bonus de la ubicación y lo guarda en su inventario.
-     * 
+     * Recolecta recursos en la ubicación actual según la intensidad elegida.
+     * Calcula la cantidad base más el bonus y lo guarda en el inventario.
+     * No imprime: devuelve el texto para que Main (la vista) lo muestre.
+     *
      * @param intensidad Nivel de intensidad de la expedición (1: Ligero, 2: Moderado, 3: Exhaustivo).
+     * @return Mensaje con la zona, la cantidad obtenida, la base y el bonus.
      */
-    public void recolectar(int intensidad) {
+    public String recolectar(int intensidad) {
         String tipoRecurso = this.ubicacion.getRecursoPrincipal();
         int base = this.ubicacion.getCantidadBase();
         int bonus = this.ubicacion.obtenerBonus(intensidad);
@@ -75,36 +77,44 @@ public class Jugador {
         Recurso nuevo = new Recurso(tipoRecurso, totalRecolectado, valorUnitario);
         this.inventario.agregarRecurso(nuevo);
 
-        System.out.println("\n>> ¡Recoleccion exitosa en " + this.ubicacion.getNombre() + "!");
-        System.out.println(">> Has obtenido: " + totalRecolectado + " unidades de " + tipoRecurso 
-                + " (Base: " + base + " + Bonus: " + bonus + ").");
+        return "\n>> ¡Recoleccion exitosa en " + this.ubicacion.getNombre() + "!\n"
+                + ">> Has obtenido: " + totalRecolectado + " unidades de " + tipoRecurso
+                + " (Base: " + base + " + Bonus: " + bonus + ").";
     }
 
     /**
      * Realiza un intercambio de trueque o comercio de recursos con mercaderes de la isla.
-     * Estructura de control: valida si el recurso a entregar existe y si alcanza la cantidad.
-     * 
-     * @param recursoDar    Nombre del recurso que el jugador entrega.
-     * @param cantDar       Cantidad que el jugador debe pagar.
+     * Estructura de control: valida cantidades y si el recurso a entregar alcanza.
+     * Las cantidades no positivas son un dato inválido, no un "recurso insuficiente".
+     *
+     * @param recursoDar     Nombre del recurso que el jugador entrega.
+     * @param cantDar        Cantidad que el jugador debe pagar.
      * @param recursoRecibir Nombre del recurso que el mercader entrega a cambio.
-     * @param cantRecibir   Cantidad que el jugador recibe.
-     * @param valorRecibir  Valor comercial asignado al nuevo recurso.
+     * @param cantRecibir    Cantidad que el jugador recibe.
+     * @param valorRecibir   Valor comercial asignado al nuevo recurso.
      * @throws RecursoInsuficienteException si no tiene el recurso o no le alcanza la cantidad.
      */
     public void negociar(String recursoDar, int cantDar, String recursoRecibir, int cantRecibir, int valorRecibir)
             throws RecursoInsuficienteException {
-        Recurso recursoPropio = this.inventario.buscarRecurso(recursoDar);
-
-        // Estructura de control para validar si la operación es viable
-        if (recursoPropio == null) {
-            throw new RecursoInsuficienteException(recursoDar, cantDar, 0);
+        if (recursoDar == null || recursoDar.isBlank() || recursoRecibir == null || recursoRecibir.isBlank()) {
+            throw new DatoInvalidoException("El nombre del recurso del trueque no puede estar vacío");
         }
+        if (cantDar <= 0 || cantRecibir <= 0) {
+            throw new DatoInvalidoException("Las cantidades del trueque deben ser mayores a 0");
+        }
+        if (valorRecibir < 1) {
+            throw new DatoInvalidoException("El valor del recurso recibido debe ser >= 1");
+        }
+
+        Recurso recursoPropio = this.inventario.buscarRecurso(recursoDar)
+                .orElseThrow(() -> new RecursoInsuficienteException(recursoDar, cantDar, 0));
+
+        // Primero se valida todo: si el consumo falla, el inventario queda como estaba.
         if (!recursoPropio.consumir(cantDar)) {
             throw new RecursoInsuficienteException(recursoDar, cantDar, recursoPropio.getCantidad());
         }
 
-        Recurso nuevoRecurso = new Recurso(recursoRecibir, cantRecibir, valorRecibir);
-        this.inventario.agregarRecurso(nuevoRecurso);
+        this.inventario.agregarRecurso(new Recurso(recursoRecibir, cantRecibir, valorRecibir));
     }
 
     /**
@@ -125,27 +135,31 @@ public class Jugador {
 
     /**
      * Cambia la ubicación actual del jugador a una nueva zona de la isla.
-     * 
-     * @param nueva Nueva ubicación seleccionada.
+     * No imprime: devuelve el texto para que la vista lo muestre.
+     *
+     * @param nueva Nueva ubicación seleccionada. No puede ser null.
+     * @return Mensaje de traslado.
      */
-    public void setUbicacion(Ubicacion nueva) {
-        if (nueva != null) {
-            this.ubicacion = nueva;
-            System.out.println(">> Te has trasladado a: " + nueva.getNombre());
+    public String setUbicacion(Ubicacion nueva) {
+        if (nueva == null) {
+            throw new DatoInvalidoException("El jugador debe tener una ubicación");
         }
+        this.ubicacion = nueva;
+        return ">> Te has trasladado a: " + nueva.getNombre();
     }
 
     /**
      * Muestra la ficha de estado general del jugador y delega la visualización del inventario.
+     * Queda en el modelo como ayuda de la consola del trabajo práctico.
      */
     public void mostrarEstado() {
         System.out.println("\n========================================================");
         System.out.println("               ESTADO DEL SUPERVIVIENTE                 ");
         System.out.println("========================================================");
-        System.out.println("  Nombre: " + this.nombre + " | Edad: " + this.edad + " anios");
+        System.out.println("  Nombre: " + this.nombre + " | Edad: " + this.edad + " años");
         System.out.println("  Ubicacion actual: " + this.ubicacion.getNombre());
         System.out.println("  Recurso abundante local: " + this.ubicacion.getRecursoPrincipal());
-        
+
         // Delegación de llamada al objeto Inventario
         this.inventario.mostrar();
     }
@@ -180,6 +194,12 @@ public class Jugador {
         return this.edad;
     }
 
+    /**
+     * Devuelve el inventario del jugador (composición: no existe sin él).
+     * Desde afuera se puede llamar a agregarRecurso o a mostrar. La lista cruda
+     * no se puede alterar: getListaRecursos() es de solo lectura. Cada Recurso
+     * sí se puede modificar con agregar() y consumir(), que son los métodos del dominio.
+     */
     public Inventario getInventario() {
         return this.inventario;
     }
@@ -188,9 +208,35 @@ public class Jugador {
         return this.ubicacion;
     }
 
+    /**
+     * Dos jugadores guardados son el mismo si comparten id.
+     * Una partida nueva tiene id 0: no se la considera igual a otra partida nueva,
+     * porque el 0 significa "todavía no está en la base", no una clave real.
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Jugador other)) {
+            return false;
+        }
+        if (this.id == 0 || other.id == 0) {
+            return false;
+        }
+        return this.id == other.id;
+    }
+
+    @Override
+    public int hashCode() {
+        // Si el id pasa de 0 al valor generado por MySQL, el hash cambia.
+        // Por eso un Jugador no se usa como clave de un HashMap antes de guardarlo.
+        return this.id == 0 ? System.identityHashCode(this) : Integer.hashCode(this.id);
+    }
+
     @Override
     public String toString() {
-        return "Jugador #" + this.id + " | " + this.nombre + " (" + this.edad + " anios) | "
+        return "Jugador #" + this.id + " | " + this.nombre + " (" + this.edad + " años) | "
                 + this.ubicacion.getNombre() + " | " + this.inventario.getListaRecursos().size()
                 + " recursos, valor total: " + this.inventario.calcularValorTotal();
     }

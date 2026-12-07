@@ -40,4 +40,4 @@ CREATE TABLE recurso (
 INSERT INTO ubicacion (id, nombre, recurso_principal, cantidad_base) VALUES
     (1, 'Playa Arrecife', 'Agua',   20),
     (2, 'Bosque Nuboso',  'Madera', 35),
-    (3, 'Montana Rocosa', 'Piedra', 25);
+    (3, 'Montaña Rocosa', 'Piedra', 25);
