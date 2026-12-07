@@ -15,6 +15,8 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Implementación JDBC del JugadorDAO.
@@ -25,6 +27,8 @@ import java.util.Optional;
  */
 public class JugadorDAOImpl implements JugadorDAO {
 
+    private static final Logger LOG = Logger.getLogger(JugadorDAOImpl.class.getName());
+
     // --- Sentencias SQL ---
     private static final String SQL_INSERT_JUGADOR =
             "INSERT INTO jugador (nombre, edad, ubicacion_id) VALUES (?, ?, ?)";
@@ -33,7 +37,9 @@ public class JugadorDAOImpl implements JugadorDAO {
             + "u.recurso_principal, u.cantidad_base "
             + "FROM jugador j JOIN ubicacion u ON j.ubicacion_id = u.id";
     private static final String SQL_SELECT_POR_ID = SQL_SELECT_BASE + " WHERE j.id = ?";
-    private static final String SQL_SELECT_POR_NOMBRE = SQL_SELECT_BASE + " WHERE j.nombre LIKE ? ORDER BY j.id";
+    // ESCAPE para que % y _ escritos por el usuario no sean comodines del LIKE.
+    private static final String SQL_SELECT_POR_NOMBRE =
+            SQL_SELECT_BASE + " WHERE j.nombre LIKE ? ESCAPE '\\\\' ORDER BY j.id";
     private static final String SQL_SELECT_TODOS = SQL_SELECT_BASE + " ORDER BY j.id";
     private static final String SQL_UPDATE_JUGADOR =
             "UPDATE jugador SET nombre = ?, edad = ?, ubicacion_id = ? WHERE id = ?";
@@ -48,10 +54,15 @@ public class JugadorDAOImpl implements JugadorDAO {
     // ===================== CREATE =====================
     @Override
     public void insertar(Jugador jugador) throws DAOException {
+        // Si falla el inventario, el rollback borra la fila, pero el objeto en memoria
+        // no puede quedarse con un id de una fila que ya no existe.
+        int idAnterior = jugador.getId();
         Connection con = null;
+        boolean transaccionIniciada = false;
         try {
             con = ConexionDB.getConexion();
             con.setAutoCommit(false); // inicio de la transacción
+            transaccionIniciada = true;
 
             try (PreparedStatement ps = con.prepareStatement(SQL_INSERT_JUGADOR, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, jugador.getNombre());
@@ -61,17 +72,28 @@ public class JugadorDAOImpl implements JugadorDAO {
 
                 // Recuperamos el id AUTO_INCREMENT generado por MySQL
                 try (ResultSet rs = ps.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        jugador.setId(rs.getInt(1));
+                    if (!rs.next()) {
+                        throw new SQLException("La base no devolvió el id generado para el jugador");
                     }
+                    int idGenerado = rs.getInt(1);
+                    if (idGenerado <= 0) {
+                        throw new SQLException("La base no devolvió un id válido para el jugador");
+                    }
+                    jugador.setId(idGenerado);
                 }
             }
 
             insertarRecursos(con, jugador);
             con.commit();
         } catch (SQLException e) {
-            rollback(con);
+            deshacerSiHaceFalta(con, transaccionIniciada);
+            jugador.setId(idAnterior);
             throw new DAOException("Error al insertar el jugador: " + e.getMessage(), e);
+        } catch (RuntimeException e) {
+            // Una excepción no prevista (por ejemplo un NullPointerException) también deshace.
+            deshacerSiHaceFalta(con, transaccionIniciada);
+            jugador.setId(idAnterior);
+            throw e;
         } finally {
             cerrar(con);
         }
@@ -111,9 +133,14 @@ public class JugadorDAOImpl implements JugadorDAO {
 
     @Override
     public List<Jugador> buscarPorNombre(String texto) throws DAOException {
+        if (texto == null || texto.isBlank()) {
+            throw new DAOException("El texto de búsqueda no puede estar vacío");
+        }
         try (Connection con = ConexionDB.getConexion();
              PreparedStatement ps = con.prepareStatement(SQL_SELECT_POR_NOMBRE)) {
-            ps.setString(1, "%" + texto + "%");
+            // El PreparedStatement evita la inyección. Igual hay que escapar % y _,
+            // porque dentro de un LIKE siguen siendo comodines.
+            ps.setString(1, "%" + escaparComodinesLike(texto) + "%");
             try (ResultSet rs = ps.executeQuery()) {
                 List<Jugador> jugadores = new ArrayList<>();
                 while (rs.next()) {
@@ -133,9 +160,11 @@ public class JugadorDAOImpl implements JugadorDAO {
     @Override
     public void actualizar(Jugador jugador) throws DAOException {
         Connection con = null;
+        boolean transaccionIniciada = false;
         try {
             con = ConexionDB.getConexion();
             con.setAutoCommit(false);
+            transaccionIniciada = true;
 
             try (PreparedStatement ps = con.prepareStatement(SQL_UPDATE_JUGADOR)) {
                 ps.setString(1, jugador.getNombre());
@@ -155,10 +184,13 @@ public class JugadorDAOImpl implements JugadorDAO {
 
             con.commit();
         } catch (SQLException e) {
-            rollback(con);
+            deshacerSiHaceFalta(con, transaccionIniciada);
             throw new DAOException("Error al actualizar el jugador: " + e.getMessage(), e);
         } catch (DAOException e) {
-            rollback(con);
+            deshacerSiHaceFalta(con, transaccionIniciada);
+            throw e;
+        } catch (RuntimeException e) {
+            deshacerSiHaceFalta(con, transaccionIniciada);
             throw e;
         } finally {
             cerrar(con);
@@ -184,7 +216,11 @@ public class JugadorDAOImpl implements JugadorDAO {
 
     // ===================== Métodos auxiliares =====================
 
-    /** Inserta todos los recursos del inventario usando batch (varias filas en un solo envío). */
+    /**
+     * Inserta todos los recursos del inventario usando batch (varias filas en un solo envío).
+     * No pide los id generados: actualizar borra el inventario y lo vuelve a insertar,
+     * y un Recurso recién armado en memoria queda con id 0 hasta que se lee de nuevo de la base.
+     */
     private void insertarRecursos(Connection con, Jugador jugador) throws SQLException {
         try (PreparedStatement ps = con.prepareStatement(SQL_INSERT_RECURSO)) {
             for (Recurso r : jugador.getInventario().getListaRecursos()) {
@@ -229,12 +265,25 @@ public class JugadorDAOImpl implements JugadorDAO {
         return inventario;
     }
 
+    /** % y _ son comodines de LIKE. La barra invertida también, porque es el carácter de escape. */
+    private static String escaparComodinesLike(String texto) {
+        return texto.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+    }
+
+    private void deshacerSiHaceFalta(Connection con, boolean transaccionIniciada) {
+        if (transaccionIniciada) {
+            rollback(con);
+        }
+    }
+
     private void rollback(Connection con) {
         if (con != null) {
             try {
                 con.rollback();
             } catch (SQLException e) {
-                System.err.println("No se pudo deshacer la transacción: " + e.getMessage());
+                LOG.log(Level.SEVERE, "No se pudo deshacer la transacción", e);
             }
         }
     }
@@ -242,10 +291,12 @@ public class JugadorDAOImpl implements JugadorDAO {
     private void cerrar(Connection con) {
         if (con != null) {
             try {
-                con.setAutoCommit(true);
+                // No llamamos a setAutoCommit(true): si la transacción sigue abierta,
+                // JDBC confirma todo al pasar autoCommit de false a true.
+                // Esta conexión no vuelve a un pool: alcanza con close().
                 con.close();
             } catch (SQLException e) {
-                System.err.println("No se pudo cerrar la conexión: " + e.getMessage());
+                LOG.log(Level.SEVERE, "No se pudo cerrar la conexión", e);
             }
         }
     }

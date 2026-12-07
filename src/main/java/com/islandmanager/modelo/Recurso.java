@@ -1,5 +1,9 @@
 package com.islandmanager.modelo;
 
+import com.islandmanager.excepciones.DatoInvalidoException;
+
+import java.util.Locale;
+
 /**
  * Representa un recurso material o insumo dentro de la isla.
  * Aplica el principio de encapsulamiento mediante atributos privados y métodos de acceso.
@@ -24,21 +28,31 @@ public class Recurso {
 
     /**
      * Constructor para inicializar un recurso con sus valores iniciales.
-     * 
+     * Los datos inválidos son un error de programación: se lanzan como unchecked.
+     *
      * @param nombre   Nombre identificador del recurso (ej. Madera, Agua).
-     * @param cantidad Cantidad disponible inicial.
-     * @param valor    Valor comercial o de intercambio por unidad.
+     * @param cantidad Cantidad disponible inicial. No puede ser negativa.
+     * @param valor    Valor comercial por unidad. Tiene que ser >= 1.
      */
     public Recurso(String nombre, int cantidad, int valor) {
-        this.nombre = nombre;
-        this.cantidad = Math.max(0, cantidad);
-        this.valor = Math.max(1, valor);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new DatoInvalidoException("El nombre del recurso no puede estar vacío");
+        }
+        if (cantidad < 0) {
+            throw new DatoInvalidoException("La cantidad no puede ser negativa");
+        }
+        if (valor < 1) {
+            throw new DatoInvalidoException("El valor debe ser >= 1");
+        }
+        this.nombre = nombre.trim();
+        this.cantidad = cantidad;
+        this.valor = valor;
     }
 
     /**
      * Incrementa la cantidad actual del recurso.
      * Estructura de control: valida que la cantidad a agregar sea positiva.
-     * 
+     *
      * @param cant Cantidad a sumar.
      */
     public void agregar(int cant) {
@@ -50,9 +64,9 @@ public class Recurso {
     /**
      * Consume o descuenta una cantidad del recurso disponible.
      * Estructura de control: evalúa si hay stock suficiente antes de descontar.
-     * 
+     *
      * @param cant Cantidad que se desea consumir.
-     * @return true si se pudo consumir; false si la cantidad solicitada supera el stock.
+     * @return true si se pudo consumir; false si la cantidad no es positiva o supera el stock.
      */
     public boolean consumir(int cant) {
         if (cant > 0 && cant <= this.cantidad) {
@@ -79,6 +93,28 @@ public class Recurso {
 
     public int getValor() {
         return this.valor;
+    }
+
+    /**
+     * Dos recursos son el mismo material si el nombre coincide, sin importar mayúsculas.
+     * El inventario se apoya en esa idea cuando suma cantidades. La cantidad y el valor
+     * no entran en la igualdad: describen el stock, no la identidad del material.
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Recurso other)) {
+            return false;
+        }
+        return this.nombre.equalsIgnoreCase(other.nombre);
+    }
+
+    @Override
+    public int hashCode() {
+        // Locale.ROOT para que el hash no cambie según el idioma de la máquina.
+        return this.nombre.toLowerCase(Locale.ROOT).hashCode();
     }
 
     @Override

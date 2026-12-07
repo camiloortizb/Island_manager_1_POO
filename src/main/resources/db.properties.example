@@ -1,0 +1,16 @@
+# Copiá este archivo a db.properties y completá los datos de TU MySQL local.
+# db.properties está en .gitignore: no se sube al repositorio.
+#
+# Alternativa sin archivo: variables de entorno
+#   ISLAND_DB_URL, ISLAND_DB_USER e ISLAND_DB_PASSWORD
+# Si están definidas y no están vacías, pisan lo que diga db.properties.
+#
+# useSSL=false y allowPublicKeyRetrieval=true alcanzan para MySQL en localhost
+# (típico de MySQL 8 en la máquina de cursada). En un servidor remoto conviene SSL.
+#
+# En muchas máquinas del laboratorio el usuario local es root. Poné esa clave
+# acá, en tu copia, y no la commitees.
+
+db.url=jdbc:mysql://localhost:3306/island_manager?useSSL=false&serverTimezone=America/Argentina/Buenos_Aires&allowPublicKeyRetrieval=true
+db.user=root
+db.password=CAMBIAR_POR_LA_CLAVE_LOCAL

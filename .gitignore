@@ -3,3 +3,6 @@ target/
 .idea/
 *.iml
 .vscode/
+
+# Credenciales locales. El ejemplo que sí se versiona es db.properties.example.
+src/main/resources/db.properties

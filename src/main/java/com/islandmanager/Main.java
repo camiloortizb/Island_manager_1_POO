@@ -24,6 +24,18 @@ public class Main {
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
+        try {
+            jugar(scanner);
+        } catch (NoSuchElementException e) {
+            // Entrada cerrada (por ejemplo Ctrl+D). No usamos System.exit:
+            // así el finally alcanza a cerrar el Scanner.
+            System.out.println("\n>> Entrada finalizada. Cerrando el simulador.");
+        } finally {
+            scanner.close();
+        }
+    }
+
+    private static void jugar(Scanner scanner) {
         JugadorDAO jugadorDAO = new JugadorDAOImpl();
 
         // --- Bienvenida y Portada tipo Ventana de Consola ---
@@ -51,7 +63,7 @@ public class Main {
         Map<Integer, Ubicacion> ubicaciones = new LinkedHashMap<>();
         ubicaciones.put(1, new Ubicacion(1, "Playa Arrecife", "Agua", 20));
         ubicaciones.put(2, new Ubicacion(2, "Bosque Nuboso", "Madera", 35));
-        ubicaciones.put(3, new Ubicacion(3, "Montana Rocosa", "Piedra", 25));
+        ubicaciones.put(3, new Ubicacion(3, "Montaña Rocosa", "Piedra", 25));
 
         // --- Selección de Ubicación Inicial ---
         System.out.println("\nSeleccione donde desea establecer su campamento base:");
@@ -88,7 +100,7 @@ public class Main {
                     System.out.print("Intensidad (1-3): ");
                     int intensidad = leerEntero(scanner, 1, 3);
 
-                    jugador.recolectar(intensidad);
+                    System.out.println(jugador.recolectar(intensidad));
                     break;
 
                 case 2:
@@ -140,7 +152,7 @@ public class Main {
                     int destino = leerEntero(scanner, 1, quedarse);
 
                     if (ubicaciones.containsKey(destino)) {
-                        jugador.setUbicacion(ubicaciones.get(destino));
+                        System.out.println(jugador.setUbicacion(ubicaciones.get(destino)));
                     } else {
                         System.out.println(">> Permaneces en " + jugador.getUbicacion().getNombre() + ".");
                     }
@@ -164,8 +176,6 @@ public class Main {
                     break;
             }
         }
-
-        scanner.close();
     }
 
     /**
@@ -212,9 +222,9 @@ public class Main {
 
     /**
      * Lee un número entero de la consola garantizando que sea válido y se encuentre en el rango permitido.
-     * Maneja dos excepciones:
-     *  - NumberFormatException: el usuario escribió texto en lugar de un número.
-     *  - NoSuchElementException: se cerró la entrada (por ejemplo Ctrl+D), se sale del programa ordenadamente.
+     * Captura NumberFormatException cuando el usuario escribió texto en lugar de un número.
+     * NoSuchElementException (entrada cerrada, por ejemplo Ctrl+D) no se atrapa acá:
+     * sube hasta main, que avisa y cierra el Scanner.
      *
      * @param scanner Objeto Scanner para lectura.
      * @param min     Valor mínimo permitido.
@@ -234,9 +244,6 @@ public class Main {
                 }
             } catch (NumberFormatException e) {
                 System.out.print(">> Entrada invalida. Ingrese un numero valido: ");
-            } catch (NoSuchElementException e) {
-                System.out.println("\n>> Entrada finalizada. Cerrando el simulador.");
-                System.exit(0);
             }
         }
     }
