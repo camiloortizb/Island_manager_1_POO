@@ -536,11 +536,3 @@ Por eso `Recurso`, `Ubicacion` y `Jugador` redefinen `equals` y `hashCode`. Dos 
 
 ---
 
-## 8. Uso de Inteligencia Artificial
-
-Completar esta sección con lo que hicieron Camilo y Georgina. No dejar los corchetes en la entrega.
-
-- Para qué la usamos: [Completar]
-- Qué herramientas usamos: [Completar]
-- Qué le pedimos, y qué escribimos o corregimos nosotros: [Completar]
-- Qué aprendimos: [Completar]
