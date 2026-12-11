@@ -70,7 +70,7 @@ src/test/java/com/islandmanager/          # JUnit 5, sin MySQL
 
 ## 3. Diagrama de clases
 
-El diagrama vive en el repositorio (Mermaid) para que no dependa de una imagen suelta. La versión comentada, con los métodos que hay que poder explicar, está en [docs/PRESENTACION.md](docs/PRESENTACION.md).
+El diagrama vive en el repositorio (Mermaid) para que no dependa de una imagen suelta. La versión comentada, con los métodos están en [docs/PRESENTACION.md](docs/PRESENTACION.md).
 
 ```mermaid
 classDiagram
@@ -189,7 +189,7 @@ Orden de lectura:
 - `JugadorDAO extends GenericDAO<Jugador>` y agrega `List<Jugador> buscarPorNombre(String texto)`.
 - `JugadorDAOImpl`: JDBC con `PreparedStatement`. `mapearJugador` arma la `Ubicacion` con el `JOIN`. `cargarInventario` lee los recursos de ese jugador. `insertar` y `actualizar` son transacciones: `setAutoCommit(false)`, `commit`, y `rollback` si hay `SQLException`, `DAOException` o cualquier `RuntimeException`.
 
-Detalle del `insertar` que conviene poder explicar: el id generado se asigna al objeto recién cuando MySQL lo devuelve, y **si después falla el batch de recursos se hace rollback y se restaura el id anterior** (en un alta, vuelve a 0). Si no, `guardarPartida` vería un id distinto de 0 y la próxima vez llamaría a `actualizar` sobre una fila que no existe. `cerrar` hace `close()` y **no** llama a `setAutoCommit(true)`, porque ese cambio confirmaría una transacción que todavía estuviera abierta.
+Detalle del `insertar` : el id generado se asigna al objeto recién cuando MySQL lo devuelve, y **si después falla el batch de recursos se hace rollback y se restaura el id anterior** (en un alta, vuelve a 0). Si no, `guardarPartida` vería un id distinto de 0 y la próxima vez llamaría a `actualizar` sobre una fila que no existe. `cerrar` hace `close()` y **no** llama a `setAutoCommit(true)`, porque ese cambio confirmaría una transacción que todavía estuviera abierta.
 
 `buscarPorNombre` rechaza texto vacío y escapa `%`, `_` y `\` antes de armar el patrón del `LIKE` (`ESCAPE '\'`). El `PreparedStatement` evita la inyección; el escape evita que un `%` del usuario sea un comodín.
 
