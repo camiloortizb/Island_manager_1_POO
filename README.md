@@ -6,7 +6,6 @@
 > **Autores:** Camilo Ortiz — Georgina Traboni
 > **Lenguaje:** Java 17 · **Build:** Maven · **Base de datos:** MySQL 8 (el código también corre contra MariaDB 10.11)
 
-Para defender el trabajo en el final, el detalle de cada clase y el guion de la demo están en [docs/PRESENTACION.md](docs/PRESENTACION.md).
 
 ---
 
