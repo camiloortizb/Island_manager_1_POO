@@ -6,8 +6,6 @@
 > **Autores:** Camilo Ortiz — Georgina Traboni
 > **Lenguaje:** Java 17 · **Build:** Maven · **Base de datos:** MySQL 8 (el código también corre contra MariaDB 10.11)
 
-Para defender el trabajo en el final, el detalle de cada clase y el guion de la demo están en [docs/PRESENTACION.md](docs/PRESENTACION.md).
-
 ---
 
 ## 1. Resumen y objetivo del proyecto
@@ -70,7 +68,7 @@ src/test/java/com/islandmanager/          # JUnit 5, sin MySQL
 
 ## 3. Diagrama de clases
 
-El diagrama vive en el repositorio (Mermaid) para que no dependa de una imagen suelta. La versión comentada, con los métodos que hay que poder explicar, está en [docs/PRESENTACION.md](docs/PRESENTACION.md).
+El diagrama vive en el repositorio (Mermaid) para que no dependa de una imagen suelta. La versión comentada, con los métodos están en [docs/PRESENTACION.md](docs/PRESENTACION.md).
 
 ```mermaid
 classDiagram
@@ -538,9 +536,4 @@ Por eso `Recurso`, `Ubicacion` y `Jugador` redefinen `equals` y `hashCode`. Dos 
 
 ## 8. Uso de Inteligencia Artificial
 
-Completar esta sección con lo que hicieron Camilo y Georgina. No dejar los corchetes en la entrega.
-
-- Para qué la usamos: [Completar]
-- Qué herramientas usamos: [Completar]
-- Qué le pedimos, y qué escribimos o corregimos nosotros: [Completar]
-- Qué aprendimos: [Completar]
+Utilizamos modelos de ia y agentes para profundizar en los concetpos, entender la sintaxis y podes aplicar correctamente el contenido visto durante la cursada.
