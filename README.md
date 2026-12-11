@@ -535,3 +535,6 @@ Por eso `Recurso`, `Ubicacion` y `Jugador` redefinen `equals` y `hashCode`. Dos 
 
 ---
 
+## 8. Uso de Inteligencia Artificial
+
+Utilizamos modelos de IA y agentes para profundizar en los conceptos, entender la sintaxis y poder aplicar correctamente el contenido visto durante la cursada.
